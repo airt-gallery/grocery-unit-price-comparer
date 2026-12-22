@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grocery Unit Price Comparer — AiRT Official</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #121c2e;
+      --card-2: #18253d;
+      --border: #253654;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --green-dark: #0f3d24;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding: 14px 12px 28px;
+    }
+    .wrap { max-width: 540px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .logo {
+      width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
+      background: linear-gradient(135deg, #22c55e, #0ea5e9);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.28);
+    }
+    h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.01em; }
+    .subtitle { font-size: 0.8rem; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section-label {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); font-weight: 700; margin-bottom: 8px;
+    }
+    .field-label {
+      display: block; font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-bottom: 3px;
+    }
+    input[type="number"], input[type="text"], select {
+      width: 100%; min-width: 0;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 9px 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      font-family: inherit;
+    }
+    select { appearance: none; -webkit-appearance: none; padding-right: 22px;
+      background-image: linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+    input.invalid { border-color: var(--amber); }
+    #productInput { font-size: 1.1rem; font-weight: 800; margin-bottom: 10px; }
+
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .mode-btn, .preset-btn {
+      background: var(--card-2); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 4px; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .mode-btn.active { background: var(--accent); color: #061221; border-color: var(--accent); }
+    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .preset-btn { font-size: 0.78rem; line-height: 1.25; padding: 7px 4px; }
+    .preset-btn small { display: block; font-weight: 600; color: var(--muted); font-size: 0.68rem; }
+    .preset-btn.active { border-color: var(--green); color: var(--text); background: #12301f; }
+    .preset-btn.active small { color: #86efac; }
+
+    .summary-grid { display: grid; grid-template-columns: 1.25fr 1.25fr 0.7fr; gap: 8px; }
+    .stat-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 7px; text-align: center; min-width: 0;
+    }
+    .stat-box.best { border-color: #1f7a45; background: #0f2a1c; }
+    .stat-label {
+      font-size: 0.66rem; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.05em; font-weight: 700;
+    }
+    .stat-val { font-size: 0.95rem; font-weight: 800; margin-top: 2px; overflow-wrap: anywhere; }
+    .stat-val.ok { color: var(--green); }
+    .stat-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; margin-top: 1px; }
+
+    .list-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 8px; }
+    .list-head .section-label { margin-bottom: 0; }
+    .product-tag { font-size: 0.78rem; color: var(--accent); font-weight: 700; }
+
+    .opt-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px; margin-bottom: 10px;
+    }
+    .opt-card.best { border-color: var(--green); box-shadow: 0 0 0 1px var(--green), 0 6px 18px rgba(34, 197, 94, 0.15); }
+    .opt-top { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .opt-num {
+      width: 26px; height: 26px; border-radius: 8px; background: var(--card-2); color: var(--muted);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; flex-shrink: 0;
+    }
+    .opt-card.best .opt-num { background: var(--green); color: #052e16; }
+    .opt-name { flex: 1; font-weight: 700; }
+    .badge {
+      flex-shrink: 0; font-size: 0.68rem; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+      letter-spacing: 0.03em; text-align: right; line-height: 1.25;
+    }
+    .badge.best { background: var(--green); color: #052e16; }
+    .badge.more { background: #3a2a0c; color: #fbbf24; border: 1px solid #7c5410; }
+    .badge.tie { background: var(--green-dark); color: #86efac; border: 1px solid var(--green); }
+    .badge.na { background: var(--card-2); color: var(--muted); border: 1px solid var(--border); }
+    .opt-grid { display: grid; grid-template-columns: 0.8fr 1.1fr 1fr 1.2fr; gap: 6px; }
+    .price-wrap { position: relative; }
+    .price-wrap span {
+      position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+      color: var(--accent); font-weight: 800; font-size: 0.9rem; pointer-events: none;
+    }
+    .price-wrap input { padding-left: 30px; }
+    .opt-result {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+      margin-top: 9px; font-size: 0.82rem;
+    }
+    .opt-size { color: var(--muted); font-weight: 600; }
+    .opt-unit { font-weight: 800; font-size: 0.95rem; text-align: right; }
+    .opt-unit small { display: block; font-weight: 600; color: var(--muted); font-size: 0.74rem; }
+    .opt-card.best .opt-unit { color: var(--green); }
+    .bar-track { height: 8px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin-top: 7px; }
+    .bar-fill { height: 100%; width: 0; border-radius: 999px; background: #f59e0b; transition: width 0.25s ease; }
+    .opt-card.best .bar-fill { background: var(--green); }
+    .opt-msg { font-size: 0.76rem; color: var(--amber); font-weight: 600; margin-top: 6px; }
+    .opt-bottom { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .rm-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 8px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .rm-btn.confirm { background: #3b1111; border-color: var(--red); color: #fca5a5; }
+
+    .add-btn, .primary-btn {
+      width: 100%; background: var(--card); color: var(--accent);
+      border: 1px dashed var(--accent); border-radius: 12px; padding: 11px;
+      font-size: 0.95rem; font-weight: 800; cursor: pointer; margin-bottom: 12px; font-family: inherit;
+    }
+    .actions-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .sec-btn {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 6px; font-size: 0.84rem; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .sec-btn.confirm { background: #3b1111; border-color: var(--red); color: #fca5a5; }
+    .toast { min-height: 20px; text-align: center; font-size: 0.82rem; color: var(--green); font-weight: 700; margin-bottom: 8px; }
+    .copy-box {
+      width: 100%; background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px; font-size: 0.8rem; font-family: inherit; margin-bottom: 10px;
+    }
+    .notice {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 0.78rem; color: var(--muted);
+    }
+    .notice strong { color: var(--text); }
+    .footer-meta { text-align: center; font-size: 0.72rem; color: #64748b; margin-top: 10px; }
+    @media (max-width: 360px) {
+      .opt-grid { grid-template-columns: 0.8fr 1fr 1fr; }
+      .opt-grid .price-field { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#052e16" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H6" />
+          <circle cx="10" cy="20" r="1.4" />
+          <circle cx="17" cy="20" r="1.4" />
+        </svg>
+      </div>
+      <div>
+        <h1>Grocery Unit Price Comparer</h1>
+        <p class="subtitle">Spot the best value on the shelf in A$</p>
+      </div>
+    </header>
+
+    <section class="card" aria-label="Product and comparison type">
+      <div class="section-label">1. What are you comparing?</div>
+      <input id="productInput" type="text" maxlength="40" placeholder="e.g. Rolled Oats" aria-label="Product name" />
+      <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="Comparison type">
+        <button class="mode-btn" type="button" data-mode="weight">Weight (g / kg)</button>
+        <button class="mode-btn" type="button" data-mode="volume">Volume (mL / L)</button>
+        <button class="mode-btn" type="button" data-mode="count">Count (items)</button>
+      </div>
+      <div class="section-label">Aisle presets</div>
+      <div class="preset-row" id="presetBtns" aria-label="Aisle presets">
+        <button class="preset-btn" type="button" data-preset="oats">Rolled Oats<small>g / kg</small></button>
+        <button class="preset-btn" type="button" data-preset="oil">Olive Oil<small>mL / L</small></button>
+        <button class="preset-btn" type="button" data-preset="tablets">Dish Tablets<small>items</small></button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Best value summary">
+      <div class="summary-grid">
+        <div class="stat-box best">
+          <div class="stat-label">Best value</div>
+          <div class="stat-val ok" id="bestName">—</div>
+          <div class="stat-sub" id="bestUnit">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Savings vs worst</div>
+          <div class="stat-val" id="savePct">—</div>
+          <div class="stat-sub" id="saveAmt">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Options</div>
+          <div class="stat-val" id="optCount">0</div>
+          <div class="stat-sub">compared</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="list-head">
+      <div class="section-label">2. Pack options</div>
+      <span class="product-tag" id="productTag"></span>
+    </div>
+    <section class="opt-list" id="optList" aria-label="Pack options"></section>
+
+    <button class="add-btn" id="addBtn" type="button">+ Add option</button>
+
+    <div class="actions-row">
+      <button class="sec-btn" id="copyBtn" type="button">Copy result</button>
+      <button class="sec-btn" id="demoBtn" type="button">Load demo</button>
+      <button class="sec-btn" id="resetBtn" type="button">Reset all</button>
+    </div>
+    <textarea class="copy-box" id="copyBox" rows="6" readonly hidden aria-label="Comparison result text"></textarea>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="notice">
+      <strong>General guide only — always check shelf labels in store.</strong>
+      General guide only — not financial advice. Prices can change with specials. Demo figures are made up, with no real brand names. Saved on this device only — no accounts and no internet required.
+    </div>
+    <div class="footer-meta">AiRT Official · Episode 60 · Offline single-file app</div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      var STORAGE_KEY = "airt_grocery_unit_price_v1";
+      var MODES = {
+        weight: { units: [["g", "g"], ["kg", "kg"]], base: "g", big: 1000, small: 100, bigLabel: "kg", smallLabel: "100 g", defUnit: "g" },
+        volume: { units: [["mL", "mL"], ["L", "L"]], base: "mL", big: 1000, small: 100, bigLabel: "L", smallLabel: "100 mL", defUnit: "mL" },
+        count: { units: [["items", "items"]], base: "items", big: 1, small: 1, bigLabel: "item", smallLabel: "item", defUnit: "items" }
+      };
+      var PRESETS = {
+        oats: { product: "Rolled Oats", mode: "weight", options: [
+          { name: "500 g pack", packs: "1", size: "500", unit: "g", price: "3.50" },
+          { name: "1 kg pack", packs: "1", size: "1", unit: "kg", price: "5.80" },
+          { name: "1.5 kg bulk pack", packs: "1", size: "1.5", unit: "kg", price: "9.90" } ] },
+        oil: { product: "Olive Oil", mode: "volume", options: [
+          { name: "500 mL bottle", packs: "1", size: "500", unit: "mL", price: "7.50" },
+          { name: "750 mL bottle", packs: "1", size: "750", unit: "mL", price: "9.00" },
+          { name: "1 L bottle", packs: "1", size: "1", unit: "L", price: "13.50" } ] },
+        tablets: { product: "Dish Tablets", mode: "count", options: [
+          { name: "30 pack", packs: "1", size: "30", unit: "items", price: "12.00" },
+          { name: "3 x 20 multipack", packs: "3", size: "20", unit: "items", price: "21.00" },
+          { name: "60 bulk pack", packs: "1", size: "60", unit: "items", price: "19.80" } ] }
+      };
+      var nextId = 1;
+      var state = null;
+      var confirmRemoveId = null;
+      var confirmReset = false;
+
+      function clone(o) { return JSON.parse(JSON.stringify(o)); }
+      function newOption(o) {
+        o = o || {};
+        return { id: "o" + (nextId++), name: o.name || "", packs: o.packs == null ? "1" : String(o.packs),
+          size: o.size == null ? "" : String(o.size), unit: o.unit || MODES[state ? state.mode : "weight"].defUnit,
+          price: o.price == null ? "" : String(o.price) };
+      }
+      function presetState(key) {
+        var p = PRESETS[key];
+        state = { product: p.product, mode: p.mode, preset: key, options: [] };
+        state.options = p.options.map(function (o) { return newOption(o); });
+      }
+      function num(v) {
+        if (v == null) return NaN;
+        var s = String(v).trim().replace(/[$,\s]/g, "").replace(/^A/i, "");
+        if (s === "" || !/^\d*\.?\d+$|^\d+\.$/.test(s)) return NaN;
+        return parseFloat(s);
+      }
+      function unitFactor(mode, unit) {
+        if (mode === "count") return 1;
+        return (unit === "kg" || unit === "L") ? 1000 : 1;
+      }
+      // Returns { ok, base, perSmall, perBig } for one option.
+      function calc(opt, mode) {
+        var packs = num(opt.packs === "" ? "1" : opt.packs);
+        var size = num(opt.size);
+        var price = num(opt.price);
+        if (!(packs > 0) || !(size > 0) || !(price > 0)) return { ok: false };
+        var base = packs * size * unitFactor(mode, opt.unit);
+        var m = MODES[mode];
+        return { ok: true, base: base, perBig: price / (base / m.big), perSmall: price / (base / m.small), price: price };
+      }
+      function fmtMoney(n, d) {
+        if (!isFinite(n)) return "—";
+        return "A$" + n.toLocaleString("en-AU", { minimumFractionDigits: d, maximumFractionDigits: d });
+      }
+      function fmtQty(n) {
+        return n.toLocaleString("en-AU", { maximumFractionDigits: 2 });
+      }
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ product: state.product, mode: state.mode, preset: state.preset, options: state.options, nextId: nextId })); } catch (e) {}
+      }
+      function load() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          var d = JSON.parse(raw);
+          if (!d || !MODES[d.mode] || !Array.isArray(d.options)) return false;
+          state = { product: String(d.product || ""), mode: d.mode, preset: PRESETS[d.preset] ? d.preset : null, options: [] };
+          state.options = d.options.map(function (o) {
+            var n = newOption(o);
+            if (!MODES[d.mode].units.some(function (u) { return u[0] === n.unit; })) n.unit = MODES[d.mode].defUnit;
+            return n;
+          });
+          if (d.nextId) nextId = Math.max(nextId, Number(d.nextId) || 1);
+          return true;
+        } catch (e) { return false; }
+      }
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.textContent = ""; }, 2600);
+      }
+      function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text != null) e.textContent = text;
+        return e;
+      }
+
+      function analyse() {
+        var mode = state.mode;
+        var rows = state.options.map(function (o) { return { opt: o, r: calc(o, mode) }; });
+        var valid = rows.filter(function (x) { return x.r.ok; });
+        var best = Infinity, worst = -Infinity;
+        valid.forEach(function (x) { best = Math.min(best, x.r.perBig); worst = Math.max(worst, x.r.perBig); });
+        var winners = valid.filter(function (x) { return Math.abs(x.r.perBig - best) < 1e-9; });
+        return { rows: rows, valid: valid, best: best, worst: worst, winners: winners };
+      }
+
+      function unitText(r, mode) {
+        var m = MODES[mode];
+        if (mode === "count") return fmtMoney(r.perBig, 2) + " per item";
+        return fmtMoney(r.perBig, 2) + " per " + m.bigLabel;
+      }
+      function optLabel(o, i) { return (o.name || "").trim() || ("Option " + (i + 1)); }
+
+      function renderSummary(a) {
+        var bestName = document.getElementById("bestName");
+        var bestUnit = document.getElementById("bestUnit");
+        var savePct = document.getElementById("savePct");
+        var saveAmt = document.getElementById("saveAmt");
+        document.getElementById("optCount").textContent = String(a.valid.length);
+        if (!a.valid.length) {
+          bestName.textContent = "—"; bestUnit.textContent = "Add prices & sizes";
+          savePct.textContent = "—"; saveAmt.textContent = "—";
+          return;
+        }
+        var w = a.winners[0];
+        var idx = state.options.indexOf(w.opt);
+        if (a.winners.length > 1) {
+          bestName.textContent = "Tie: " + a.winners.length + " packs";
+        } else {
+          bestName.textContent = optLabel(w.opt, idx);
+        }
+        bestUnit.textContent = unitText(w.r, state.mode);
+        if (a.valid.length < 2) {
+          savePct.textContent = "—"; saveAmt.textContent = "Add another option";
+        } else if (Math.abs(a.worst - a.best) < 1e-9) {
+          savePct.textContent = "0%"; saveAmt.textContent = "All the same value";
+        } else {
+          var m = MODES[state.mode];
+          savePct.textContent = Math.round((a.worst - a.best) / a.worst * 100) + "%";
+          saveAmt.textContent = fmtMoney(a.worst - a.best, 2) + " per " + m.bigLabel;
+        }
+      }
+
+      function renderList(a) {
+        var list = document.getElementById("optList");
+        list.textContent = "";
+        var mode = state.mode, m = MODES[mode];
+        a.rows.forEach(function (x, i) {
+          var o = x.opt, r = x.r;
+          var isBest = r.ok && a.winners.indexOf(x) >= 0 && a.valid.length >= 1;
+          var card = el("div", "opt-card" + (isBest ? " best" : ""));
+          card.setAttribute("data-id", o.id);
+
+          var top = el("div", "opt-top");
+          top.appendChild(el("div", "opt-num", String(i + 1)));
+          var name = el("input", "opt-name");
+          name.type = "text"; name.maxLength = 32; name.value = o.name;
+          name.placeholder = "Option " + (i + 1) + " name";
+          name.setAttribute("aria-label", "Option " + (i + 1) + " name");
+          name.setAttribute("data-field", "name");
+          top.appendChild(name);
+
+          var badge;
+          if (!r.ok) badge = el("span", "badge na", "—");
+          else if (isBest && a.winners.length > 1) badge = el("span", "badge tie", "BEST VALUE · TIE");
+          else if (isBest) badge = el("span", "badge best", "BEST VALUE");
+          else {
+            var pct = Math.round((r.perBig - a.best) / a.best * 100);
+            badge = el("span", "badge more", "+" + pct + "% more");
+            badge.appendChild(el("span", null, " · +" + fmtMoney(r.perBig - a.best, 2) + "/" + m.bigLabel)).style.display = "block";
+          }
+          top.appendChild(badge);
+          card.appendChild(top);
+
+          var grid = el("div", "opt-grid");
+          function field(labelText, input, cls) {
+            var d = el("div", cls || "");
+            var l = el("label", "field-label", labelText);
+            d.appendChild(l); d.appendChild(input);
+            return d;
+          }
+          var packs = el("input"); packs.type = "number"; packs.min = "1"; packs.step = "1"; packs.inputMode = "numeric";
+          packs.value = o.packs; packs.setAttribute("data-field", "packs"); packs.setAttribute("aria-label", "Pack count");
+          grid.appendChild(field("Packs", packs));
+
+          var size = el("input"); size.type = "number"; size.min = "0"; size.step = "any"; size.inputMode = "decimal";
+          size.value = o.size; size.setAttribute("data-field", "size"); size.setAttribute("aria-label", mode === "count" ? "Items per pack" : "Pack size");
+          if (!(num(o.size) > 0) && o.size !== "") size.classList.add("invalid");
+          grid.appendChild(field(mode === "count" ? "Items/pack" : "Size", size));
+
+          var unit = el("select"); unit.setAttribute("data-field", "unit"); unit.setAttribute("aria-label", "Unit");
+          m.units.forEach(function (u) { var op = el("option", null, u[1]); op.value = u[0]; if (o.unit === u[0]) op.selected = true; unit.appendChild(op); });
+          grid.appendChild(field("Unit", unit));
+
+          var price = el("input"); price.type = "number"; price.min = "0"; price.step = "0.01"; price.inputMode = "decimal";
+          price.value = o.price; price.setAttribute("data-field", "price"); price.setAttribute("aria-label", "Price in Australian dollars");
+          if (!(num(o.price) > 0) && o.price !== "") price.classList.add("invalid");
+          var pw = el("div", "price-wrap"); pw.appendChild(el("span", null, "A$")); pw.appendChild(price);
+          var pf = el("div", "price-field"); pf.appendChild(el("label", "field-label", "Price")); pf.appendChild(pw);
+          grid.appendChild(pf);
+          card.appendChild(grid);
+
+          var res = el("div", "opt-result");
+          if (r.ok) {
+            var packsN = num(o.packs === "" ? "1" : o.packs);
+            var sizeTxt = (packsN !== 1 ? fmtQty(packsN) + " x " : "") + fmtQty(num(o.size)) + " " + (mode === "count" ? "items" : o.unit);
+            res.appendChild(el("div", "opt-size", sizeTxt + " · " + fmtMoney(r.price, 2)));
+            var u = el("div", "opt-unit", unitText(r, mode));
+            if (mode !== "count") u.appendChild(el("small", null, fmtMoney(r.perSmall, 2) + " per " + m.smallLabel));
+            res.appendChild(u);
+          } else {
+            res.appendChild(el("div", "opt-size", "Not counted yet"));
+          }
+          card.appendChild(res);
+
+          var track = el("div", "bar-track");
+          var fill = el("div", "bar-fill");
+          if (r.ok && a.worst > 0) fill.style.width = Math.max(4, Math.round(r.perBig / a.worst * 100)) + "%";
+          track.appendChild(fill);
+          card.appendChild(track);
+
+          if (!r.ok) card.appendChild(el("div", "opt-msg", "Enter a pack size and price above zero to compare this option."));
+
+          var bottom = el("div", "opt-bottom");
+          var rm = el("button", "rm-btn" + (confirmRemoveId === o.id ? " confirm" : ""), confirmRemoveId === o.id ? "Tap again to remove" : "Remove");
+          rm.type = "button"; rm.setAttribute("data-remove", o.id);
+          rm.addEventListener("click", function () {
+            if (confirmRemoveId !== o.id) { confirmRemoveId = o.id; render(); return; }
+            confirmRemoveId = null;
+            state.options = state.options.filter(function (y) { return y.id !== o.id; });
+            state.preset = null;
+            save(); render(); showToast("Option removed");
+          });
+          bottom.appendChild(rm);
+          card.appendChild(bottom);
+          list.appendChild(card);
+        });
+      }
+
+      function render() {
+        var a = analyse();
+        document.getElementById("productInput").value = state.product;
+        document.getElementById("productTag").textContent = state.product || "";
+        document.querySelectorAll("#modeTabs .mode-btn").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-mode") === state.mode); });
+        document.querySelectorAll("#presetBtns .preset-btn").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-preset") === state.preset); });
+        renderSummary(a);
+        renderList(a);
+        return a;
+      }
+
+      // Update computed parts in place so typing keeps focus.
+      function refreshComputed() {
+        var a = analyse();
+        renderSummary(a);
+        var mode = state.mode, m = MODES[mode];
+        a.rows.forEach(function (x, i) {
+          var o = x.opt, r = x.r;
+          var card = document.querySelector('.opt-card[data-id="' + o.id + '"]');
+          if (!card) return;
+          var isBest = r.ok && a.winners.indexOf(x) >= 0;
+          card.classList.toggle("best", isBest);
+          var num0 = card.querySelector(".opt-num"); num0.textContent = String(i + 1);
+          var top = card.querySelector(".opt-top");
+          var old = top.querySelector(".badge");
+          var badge;
+          if (!r.ok) badge = el("span", "badge na", "—");
+          else if (isBest && a.winners.length > 1) badge = el("span", "badge tie", "BEST VALUE · TIE");
+          else if (isBest) badge = el("span", "badge best", "BEST VALUE");
+          else {
+            var pct = Math.round((r.perBig - a.best) / a.best * 100);
+            badge = el("span", "badge more", "+" + pct + "% more");
+            badge.appendChild(el("span", null, " · +" + fmtMoney(r.perBig - a.best, 2) + "/" + m.bigLabel)).style.display = "block";
+          }
+          top.replaceChild(badge, old);
+          var res = card.querySelector(".opt-result");
+          res.textContent = "";
+          if (r.ok) {
+            var packsN = num(o.packs === "" ? "1" : o.packs);
+            var sizeTxt = (packsN !== 1 ? fmtQty(packsN) + " x " : "") + fmtQty(num(o.size)) + " " + (mode === "count" ? "items" : o.unit);
+            res.appendChild(el("div", "opt-size", sizeTxt + " · " + fmtMoney(r.price, 2)));
+            var u = el("div", "opt-unit", unitText(r, mode));
+            if (mode !== "count") u.appendChild(el("small", null, fmtMoney(r.perSmall, 2) + " per " + m.smallLabel));
+            res.appendChild(u);
+          } else {
+            res.appendChild(el("div", "opt-size", "Not counted yet"));
+          }
+          var fill = card.querySelector(".bar-fill");
+          fill.style.width = (r.ok && a.worst > 0) ? Math.max(4, Math.round(r.perBig / a.worst * 100)) + "%" : "0";
+          var msg = card.querySelector(".opt-msg");
+          if (!r.ok && !msg) {
+            msg = el("div", "opt-msg", "Enter a pack size and price above zero to compare this option.");
+            card.insertBefore(msg, card.querySelector(".opt-bottom"));
+          } else if (r.ok && msg) { msg.remove(); }
+          card.querySelectorAll("input[data-field='size'], input[data-field='price']").forEach(function (inp) {
+            var f = inp.getAttribute("data-field");
+            inp.classList.toggle("invalid", !(num(o[f]) > 0) && o[f] !== "");
+          });
+        });
+        document.getElementById("productTag").textContent = state.product || "";
+      }
+
+      document.getElementById("productInput").addEventListener("input", function (e) {
+        state.product = e.target.value; state.preset = null;
+        document.querySelectorAll("#presetBtns .preset-btn").forEach(function (b) { b.classList.remove("active"); });
+        save(); refreshComputed();
+      });
+
+      document.getElementById("optList").addEventListener("input", function (e) {
+        var f = e.target.getAttribute("data-field");
+        if (!f) return;
+        var card = e.target.closest(".opt-card");
+        var id = card && card.getAttribute("data-id");
+        var o = state.options.filter(function (y) { return y.id === id; })[0];
+        if (!o) return;
+        o[f] = e.target.value;
+        state.preset = null;
+        document.querySelectorAll("#presetBtns .preset-btn").forEach(function (b) { b.classList.remove("active"); });
+        save(); refreshComputed();
+      });
+      document.getElementById("optList").addEventListener("change", function (e) {
+        if (e.target.getAttribute("data-field") === "unit") {
+          e.target.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+
+      function setMode(mode) {
+        if (!MODES[mode] || mode === state.mode) return;
+        var from = state.mode;
+        state.mode = mode;
+        state.preset = null;
+        state.options.forEach(function (o) {
+          var units = MODES[mode].units.map(function (u) { return u[0]; });
+          if (units.indexOf(o.unit) < 0) {
+            // keep the number, switch to the matching unit family (g<->mL, kg<->L)
+            if (mode === "count") o.unit = "items";
+            else if (from === "count") o.unit = MODES[mode].defUnit;
+            else o.unit = (o.unit === "kg" || o.unit === "L") ? (mode === "weight" ? "kg" : "L") : MODES[mode].defUnit;
+          }
+        });
+        save(); render();
+      }
+      document.getElementById("modeTabs").addEventListener("click", function (e) {
+        var b = e.target.closest(".mode-btn");
+        if (b) setMode(b.getAttribute("data-mode"));
+      });
+
+      function clearToast() {
+        clearTimeout(showToast._t);
+        document.getElementById("toast").textContent = "";
+      }
+      function loadPreset(key) {
+        if (!PRESETS[key]) return;
+        presetState(key);
+        confirmRemoveId = null;
+        clearToast();
+        save(); render();
+      }
+      document.getElementById("presetBtns").addEventListener("click", function (e) {
+        var b = e.target.closest(".preset-btn");
+        if (!b) return;
+        loadPreset(b.getAttribute("data-preset"));
+        showToast(PRESETS[b.getAttribute("data-preset")].product + " loaded");
+      });
+
+      function addOption() {
+        var o = newOption({ packs: "1", unit: MODES[state.mode].defUnit });
+        state.options.push(o);
+        state.preset = null;
+        save(); render();
+        var card = document.querySelector('.opt-card[data-id="' + o.id + '"]');
+        if (card) { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); var n = card.querySelector(".opt-name"); if (n) n.focus({ preventScroll: true }); }
+        return o;
+      }
+      document.getElementById("addBtn").addEventListener("click", addOption);
+
+      function resultText() {
+        var a = analyse();
+        var m = MODES[state.mode];
+        var lines = ["Grocery Unit Price Comparer — " + (state.product || "My comparison")];
+        a.rows.forEach(function (x, i) {
+          var o = x.opt, r = x.r;
+          var label = optLabel(o, i);
+          if (!r.ok) { lines.push("- " + label + ": not compared (missing size or price)"); return; }
+          var packsN = num(o.packs === "" ? "1" : o.packs);
+          var sizeTxt = (packsN !== 1 ? fmtQty(packsN) + " x " : "") + fmtQty(num(o.size)) + " " + (state.mode === "count" ? "items" : o.unit);
+          var unit = unitText(r, state.mode) + (state.mode !== "count" ? " (" + fmtMoney(r.perSmall, 2) + " per " + m.smallLabel + ")" : "");
+          var tag = a.winners.indexOf(x) >= 0 ? (a.winners.length > 1 ? " [BEST VALUE - TIE]" : " [BEST VALUE]") : " [+" + Math.round((r.perBig - a.best) / a.best * 100) + "% more]";
+          lines.push("- " + label + ": " + sizeTxt + " for " + fmtMoney(r.price, 2) + " = " + unit + tag);
+        });
+        if (a.valid.length >= 2 && a.worst > a.best) {
+          lines.push("Best value saves " + Math.round((a.worst - a.best) / a.worst * 100) + "% (" + fmtMoney(a.worst - a.best, 2) + " per " + m.bigLabel + ") vs the worst option.");
+        }
+        lines.push("General guide only — always check shelf labels in store.");
+        return lines.join("\n");
+      }
+      document.getElementById("copyBtn").addEventListener("click", function () {
+        var text = resultText();
+        var box = document.getElementById("copyBox");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast("Result copied"); }).catch(function () {
+            box.hidden = false; box.value = text; box.select(); showToast("Result ready to copy");
+          });
+        } else {
+          box.hidden = false; box.value = text; box.select(); showToast("Result ready to copy");
+        }
+      });
+
+      function loadDemo() {
+        presetState("oats");
+        confirmRemoveId = null;
+        clearToast();
+        resetButton(false);
+        document.getElementById("copyBox").hidden = true;
+        save(); render();
+      }
+      document.getElementById("demoBtn").addEventListener("click", function () { loadDemo(); showToast("Demo loaded"); });
+
+      function resetButton(on) {
+        confirmReset = on;
+        var btn = document.getElementById("resetBtn");
+        btn.textContent = on ? "Tap to confirm" : "Reset all";
+        btn.classList.toggle("confirm", on);
+      }
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        if (!confirmReset) { resetButton(true); return; }
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        loadDemo();
+        showToast("Reset to demo");
+      });
+
+      window.GroceryCompare = {
+        loadDemo: loadDemo,
+        loadPreset: loadPreset,
+        addOption: addOption,
+        setMode: setMode,
+        resultText: resultText,
+        analyse: function () {
+          var a = analyse();
+          return { valid: a.valid.length, best: a.best, worst: a.worst, winners: a.winners.map(function (x) { return x.opt.name; }),
+            rows: a.rows.map(function (x) { return { name: x.opt.name, ok: x.r.ok, perBig: x.r.perBig, perSmall: x.r.perSmall }; }) };
+        },
+        getState: function () { return clone(state); }
+      };
+
+      if (!load()) presetState("oats");
+      render();
+    })();
+  </script>
+</body>
+</html>
